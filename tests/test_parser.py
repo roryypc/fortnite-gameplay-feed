@@ -1,62 +1,77 @@
 import unittest
-from scripts.build_feed import parse_index, parse_detail, has_gameplay_impact, fingerprint, make_feed
+from xml.etree import ElementTree as ET
 
-INDEX = '''
-<html><body><table>
-<tr><th>Version</th><th>First seen</th><th>Weapons added</th><th>Vaulted</th><th>Stat changes</th><th>Hotfix days</th><th>New cosmetics</th></tr>
-<tr><td><a href="/patch-notes/43-10/">v43.10</a></td><td>2026-11-13</td><td>17</td><td>5</td><td>0</td><td>3</td><td>63</td></tr>
-<tr><td><a href="/patch-notes/43-11/">v43.11</a></td><td>2026-11-25</td><td>0</td><td>0</td><td>0</td><td>0</td><td>22</td></tr>
-</table></body></html>
-'''
+from scripts.build_feed import (
+    _collection, _unwrap, diff_maps, filter_br_weapons,
+    filter_lootpool_weapons, make_feed, records_by_id, record_name,
+)
 
-DETAIL = '''
-<html><body>
-<h1>Fortnite v43.10 Patch Notes</h1>
-<p>Update v43.10 first appeared in the game files on 2026-11-13.</p>
-<h2>Weapons added (2)</h2><ul><li>Flapjack Rifle (Common, Rare)</li><li>Frenzy Auto Shotgun (Rare)</li></ul>
-<h2>Weapons vaulted (1)</h2><ul><li>Auto Shotgun (Legendary)</li></ul>
-<table><tr><th>Weapon</th><th>Rarity</th><th>Stat</th><th>Before</th><th>After</th></tr>
-<tr><td>Test Rifle</td><td>Rare</td><td>Damage</td><td>30</td><td>32</td></tr></table>
-</body></html>
-'''
 
-class ParserTests(unittest.TestCase):
-    def test_index_parses_versions_and_counts(self):
-        rows = parse_index(INDEX, "https://fndb.gg/patch-notes/")
+class ApiParserTests(unittest.TestCase):
+    def test_unwrap_fn_api_envelope(self):
+        self.assertEqual(_unwrap({"status": 200, "data": {"cleanBuild": "43.11"}}), {"cleanBuild": "43.11"})
+
+    def test_extract_list_and_total(self):
+        rows, total = _collection({"items": [{"id": "a"}, {"id": "b"}], "total": 2})
         self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0]["slug"], "43-10")
-        self.assertEqual(rows[0]["added"], 17)
-        self.assertEqual(rows[0]["hotfix_days"], 3)
+        self.assertEqual(total, 2)
 
-    def test_cosmetic_only_version_is_ignored(self):
-        rows = parse_index(INDEX)
-        self.assertTrue(has_gameplay_impact(rows[0]))
-        self.assertFalse(has_gameplay_impact(rows[1]))
+    def test_filter_athena_records(self):
+        rows = [
+            {"id": f"WID_Assault_Athena_{i}", "name": f"Rifle {i}", "stats": {"damage": 30}}
+            for i in range(12)
+        ] + [{"id": "WID_CreativeOnly", "name": "Creative gun"}]
+        filtered = filter_br_weapons(rows)
+        self.assertEqual(len(filtered), 12)
 
-    def test_detail_extracts_weapon_lists_and_stat_changes(self):
-        detail = parse_detail(DETAIL)
-        self.assertIn("Flapjack Rifle (Common, Rare)", detail["added_names"])
-        self.assertIn("Auto Shotgun (Legendary)", detail["vaulted_names"])
-        self.assertIn("Test Rifle (Rare): Damage 30 → 32", detail["stat_rows"])
+    def test_lootpool_matches_weapon_ids(self):
+        rows = [
+            {"itemId": "WID_Assault_Athena_1", "name": "Rifle", "chance": 0.2},
+            {"itemId": "WID_Heal_Athena_1", "name": "Healing", "chance": 0.1},
+        ]
+        self.assertEqual(len(filter_lootpool_weapons(rows, {"WID_Assault_Athena_1"})), 1)
 
-    def test_fingerprint_changes_when_gameplay_data_changes(self):
-        rows = parse_index(INDEX)
-        detail = parse_detail(DETAIL)
-        first = fingerprint(rows[0], detail)
-        rows[0]["vaulted"] += 1
-        second = fingerprint(rows[0], detail)
-        self.assertNotEqual(first, second)
+    def test_lootpool_snapshot_diff_detects_changes(self):
+        before = {
+            "Rifle|poolId=br-solo": {"itemId": "Rifle", "weight": 1},
+            "Shotgun|poolId=br-solo": {"itemId": "Shotgun", "weight": 1},
+        }
+        after = {
+            "Rifle|poolId=br-solo": {"itemId": "Rifle", "weight": 0},
+            "SMG|poolId=br-solo": {"itemId": "SMG", "weight": 1},
+        }
+        diff = diff_maps(before, after)
+        self.assertEqual(diff["added"], ["SMG|poolId=br-solo"])
+        self.assertEqual(diff["removed"], ["Shotgun|poolId=br-solo"])
+        self.assertEqual(diff["changed"], ["Rifle|poolId=br-solo"])
+
+    def test_records_and_diff(self):
+        old = records_by_id([
+            {"id": "w1", "name": "Rifle", "stats": {"damage": 30}},
+            {"id": "w2", "name": "Shotgun"},
+        ])
+        new = records_by_id([
+            {"id": "w1", "name": "Rifle", "stats": {"damage": 32}},
+            {"id": "w3", "name": "SMG"},
+        ])
+        diff = diff_maps(old, new)
+        self.assertEqual(diff["added"], ["w3"])
+        self.assertEqual(diff["removed"], ["w2"])
+        self.assertEqual(diff["changed"], ["w1"])
 
     def test_feed_is_valid_rss_xml(self):
-        sample = [{
-            "guid": "test-guid", "title": "Fortnite v43.10 — gameplay update",
-            "link": "https://fndb.gg/patch-notes/43-10/", "published": "2026-11-13T00:00:00Z",
-            "description": "Weapons added: Flapjack Rifle", "version": "v43.10"
-        }]
-        from xml.etree import ElementTree as ET
-        root = ET.fromstring(make_feed(sample))
+        item = {
+            "guid": "test-guid",
+            "title": "Fortnite v43.12 — 1 weapon stat change",
+            "link": "https://fn-api.cc/docs",
+            "published": "2026-11-26T12:00:00Z",
+            "description": "Test gameplay update",
+        }
+        root = ET.fromstring(make_feed([item]))
         self.assertEqual(root.tag, "rss")
-        self.assertEqual(root.findtext("./channel/item/title"), sample[0]["title"])
+        self.assertEqual(root.findtext("./channel/item/title"), item["title"])
+        self.assertEqual(root.findtext("./channel/item/category"), "Battle Royale Gameplay")
+
 
 if __name__ == "__main__":
     unittest.main()
