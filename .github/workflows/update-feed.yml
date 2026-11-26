@@ -1,0 +1,49 @@
+name: Update Fortnite gameplay RSS feed
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fortnite-gameplay-feed
+  cancel-in-progress: false
+
+jobs:
+  build-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run parser tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate filtered RSS feed
+        run: python scripts/build_feed.py
+
+      - name: Commit updated feed and tracking state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feed.xml data/state.json
+          if git diff --cached --quiet; then
+            echo "No gameplay changes detected."
+          else
+            git commit -m "Update Fortnite gameplay RSS feed"
+            git push
+          fi
