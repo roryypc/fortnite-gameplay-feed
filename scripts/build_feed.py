@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build a gameplay-only Fortnite RSS feed from FNDB's patch tracker.
+"""Generate a gameplay-only Fortnite RSS feed from live game-data snapshots.
 
-Source: https://fndb.gg/patch-notes/
-FNDB is an independent tracker, not an Epic Games publication.
+Data source: FN Api (https://fn-api.cc), an independent, unaffiliated service.
+It exposes current weapon definitions and live Battle Royale loot-pool data
+from the game files. This script compares snapshots; it does not scrape pages.
 """
 from __future__ import annotations
 
@@ -10,250 +11,308 @@ import hashlib
 import json
 import logging
 import os
-import re
-import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
 import xml.etree.ElementTree as ET
 
 import requests
-from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 STATE_PATH = DATA_DIR / "state.json"
 FEED_PATH = ROOT / "feed.xml"
-INDEX_URL = os.getenv("FNDB_PATCH_INDEX", "https://fndb.gg/patch-notes/")
-USER_AGENT = "FortniteGameplayFeed/1.0 (+https://github.com/)"
+API_BASE = os.getenv("FN_API_BASE", "https://prod.fn-api.cc/v1").rstrip("/")
+API_DOCS = "https://fn-api.cc/docs"
+USER_AGENT = "FortniteGameplayFeed/2.0 (GitHub Actions; gameplay snapshot RSS)"
+PAGE_SIZE = 1000
+MAX_PAGES = 10
 MAX_ITEMS = 50
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
 
-def text_of(node: Any) -> str:
-    return re.sub(r"\s+", " ", node.get_text(" ", strip=True)).strip()
+def _unwrap(payload: Any) -> Any:
+    """FN Api returns direct payloads for these endpoints; accept envelopes too."""
+    if isinstance(payload, dict):
+        if payload.get("statusCode") or payload.get("error"):
+            raise RuntimeError(f"API error response: {payload}")
+        if "status" in payload and payload.get("status") not in (200, 201, None):
+            raise RuntimeError(f"API returned status {payload.get('status')}: {payload}")
+        if "data" in payload:
+            return payload["data"]
+    return payload
 
 
-def cells_of(row: Any) -> list[str]:
-    return [text_of(cell) for cell in row.find_all(["th", "td"])]
+def _collection(data: Any) -> tuple[list[dict[str, Any]], int | None]:
+    """Extract a paged record list from either an array or common API envelopes."""
+    if isinstance(data, list):
+        return [x for x in data if isinstance(x, dict)], None
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Expected a JSON object or array, got {type(data).__name__}")
 
-
-def int_from_cell(value: str) -> int | None:
-    match = re.search(r"\b(\d[\d,]*)\b", value.replace("−", "-"))
-    if not match:
-        return None
-    return int(match.group(1).replace(",", ""))
-
-
-def parse_index(html: str, base_url: str = INDEX_URL) -> list[dict[str, Any]]:
-    """Read the version table, tolerating extra navigation tables on the page."""
-    soup = BeautifulSoup(html, "html.parser")
-    required = {"version", "first seen", "weapons added", "vaulted", "stat changes", "hotfix days"}
-    versions: list[dict[str, Any]] = []
-
-    for table in soup.find_all("table"):
-        rows = table.find_all("tr")
-        if not rows:
-            continue
-        headers = [text_of(c).lower() for c in rows[0].find_all(["th", "td"])]
-        if not required.issubset(set(headers)):
-            continue
-        indexes = {name: headers.index(name) for name in required}
-        for row in rows[1:]:
-            cells = cells_of(row)
-            if len(cells) <= max(indexes.values()):
-                continue
-            link = row.find("a", href=True)
-            if not link:
-                continue
-            href = urljoin(base_url, link["href"])
-            match = re.search(r"/patch-notes/(\d+-\d+)/?", href)
-            if not match:
-                continue
-            slug = match.group(1)
-            version_text = text_of(link)
-            date_match = re.search(r"\d{4}-\d{2}-\d{2}", cells[indexes["first seen"]])
-            if not date_match:
-                continue
-            values = {}
-            valid = True
-            for column, key in (("weapons added", "added"), ("vaulted", "vaulted"),
-                                ("stat changes", "stat_changes"), ("hotfix days", "hotfix_days")):
-                value = int_from_cell(cells[indexes[column]])
-                if value is None:
-                    valid = False
-                    break
-                values[key] = value
-            if not valid:
-                continue
-            versions.append({
-                "slug": slug,
-                "version": version_text if version_text.lower().startswith("v") else f"v{version_text}",
-                "date": date_match.group(0),
-                "url": href,
-                **values,
-            })
-        if versions:
-            break
-
-    if not versions:
-        raise RuntimeError("Could not find FNDB's expected patch-version table. The page layout may have changed; feed was not overwritten.")
-    return versions
-
-
-def extract_section_list(soup: BeautifulSoup, pattern: str) -> list[str]:
-    rx = re.compile(pattern, re.I)
-    for heading in soup.find_all(["h2", "h3", "h4"]):
-        if rx.search(text_of(heading)):
-            items: list[str] = []
-            for sibling in heading.find_all_next():
-                if sibling.name in {"h2", "h3", "h4"}:
-                    break
-                if sibling.name == "li":
-                    value = text_of(sibling)
-                    if value and value not in items:
-                        items.append(value)
-            return items
-    return []
-
-
-def extract_stat_rows(soup: BeautifulSoup) -> list[str]:
-    changes: list[str] = []
-    for table in soup.find_all("table"):
-        rows = table.find_all("tr")
-        if len(rows) < 2:
-            continue
-        headers = [text_of(c).lower() for c in rows[0].find_all(["th", "td"])]
-        normalized = [re.sub(r"[^a-z]", "", h) for h in headers]
-        wanted = {"weapon", "rarity", "stat", "before", "after"}
-        if not wanted.issubset(set(normalized)):
-            continue
-        ix = {key: normalized.index(key) for key in wanted}
-        for row in rows[1:]:
-            cells = cells_of(row)
-            if len(cells) <= max(ix.values()):
-                continue
-            weapon = cells[ix["weapon"]]
-            rarity = cells[ix["rarity"]]
-            stat = cells[ix["stat"]]
-            before = cells[ix["before"]]
-            after = cells[ix["after"]]
-            changes.append(f"{weapon} ({rarity}): {stat} {before} → {after}")
-    return changes
-
-
-def parse_detail(html: str) -> dict[str, Any]:
-    soup = BeautifulSoup(html, "html.parser")
-    added = extract_section_list(soup, r"Weapons added")
-    vaulted = extract_section_list(soup, r"Weapons vaulted")
-    stat_rows = extract_stat_rows(soup)
-
-    # The first body paragraph below the H1 is a helpful source summary, but
-    # counts from the version index remain authoritative for filtering.
-    lead = ""
-    h1 = soup.find("h1")
-    if h1:
-        for node in h1.find_all_next(["p", "div"]):
-            candidate = text_of(node)
-            if candidate and len(candidate) > 35:
-                lead = candidate
-                break
-
-    return {"added_names": added, "vaulted_names": vaulted, "stat_rows": stat_rows, "lead": lead}
-
-
-def has_gameplay_impact(row: dict[str, Any]) -> bool:
-    # Cosmetics are deliberately excluded. Hotfix days count as gameplay
-    # impact only when FNDB reports them on its weapon-change tracker.
-    return any(row.get(k, 0) > 0 for k in ("added", "vaulted", "stat_changes", "hotfix_days"))
-
-
-def build_description(row: dict[str, Any], detail: dict[str, Any], is_revision: bool) -> str:
-    lines = []
-    if is_revision:
-        lines.append("Additional gameplay changes were detected for this existing Fortnite version.")
-    lines.append(f"Version: {row['version']}")
-    lines.append(f"First seen in game files: {row['date']}")
-    lines.append(
-        "Gameplay tracker: "
-        f"{row['added']} weapon variants added; {row['vaulted']} vaulted; "
-        f"{row['stat_changes']} weapon-stat changes; {row['hotfix_days']} hotfix day(s) recorded."
-    )
-    if detail["added_names"]:
-        lines.append("Weapons added: " + "; ".join(detail["added_names"][:15]))
-    if detail["vaulted_names"]:
-        lines.append("Weapons vaulted: " + "; ".join(detail["vaulted_names"][:15]))
-    if detail["stat_rows"]:
-        lines.append("Weapon stat changes: " + "; ".join(detail["stat_rows"][:20]))
-    lines.append("Source: FNDB, an independent Fortnite game-file tracker. Not an Epic Games publication.")
-    lines.append("Cosmetic-only changes are intentionally excluded from this feed.")
-    return "\n\n".join(lines)
-
-
-def load_state() -> dict[str, Any]:
-    if not STATE_PATH.exists():
-        return {"schema_version": 1, "versions": {}, "items": []}
+    total = data.get("total") or data.get("totalCount") or data.get("count")
     try:
-        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        if not isinstance(data.get("versions"), dict) or not isinstance(data.get("items"), list):
-            raise ValueError("Invalid state schema")
-        return data
-    except Exception as exc:
-        raise RuntimeError(f"Cannot read {STATE_PATH}: {exc}") from exc
+        total = int(total) if total is not None else None
+    except (TypeError, ValueError):
+        total = None
+
+    preferred = ("weapons", "items", "results", "entries", "records", "lootpool", "lootPool", "rows", "data")
+    for key in preferred:
+        value = data.get(key)
+        if isinstance(value, list):
+            return [x for x in value if isinstance(x, dict)], total
+        if isinstance(value, dict):
+            try:
+                nested, nested_total = _collection(value)
+                if nested:
+                    return nested, nested_total or total
+            except RuntimeError:
+                pass
+
+    values = [v for v in data.values() if isinstance(v, dict)]
+    if values and len(values) == len(data):
+        return values, total
+
+    raise RuntimeError(f"Could not find a record array in API response. Keys: {list(data)[:20]}")
 
 
-def fingerprint(row: dict[str, Any], detail: dict[str, Any]) -> str:
-    relevant = {
-        "added": row["added"],
-        "vaulted": row["vaulted"],
-        "stat_changes": row["stat_changes"],
-        "hotfix_days": row["hotfix_days"],
-        "added_names": detail["added_names"],
-        "vaulted_names": detail["vaulted_names"],
-        "stat_rows": detail["stat_rows"],
-    }
-    raw = json.dumps(relevant, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()[:16]
-
-
-def fetch(url: str) -> str:
+def api_get(path: str, params: dict[str, Any] | None = None) -> Any:
+    url = f"{API_BASE}/{path.lstrip('/')}"
     last_error: Exception | None = None
     for attempt in range(3):
         try:
-            response = requests.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+            response = requests.get(
+                url,
+                params=params or {},
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=40,
+            )
             response.raise_for_status()
-            if len(response.text) < 500:
-                raise RuntimeError(f"Response from {url} was unexpectedly short")
-            return response.text
-        except Exception as exc:  # retry transient tracker/network failures
+            try:
+                return _unwrap(response.json())
+            except ValueError as exc:
+                raise RuntimeError(f"{url} did not return valid JSON") from exc
+        except Exception as exc:
             last_error = exc
             if attempt < 2:
                 time.sleep(2 ** attempt)
     raise RuntimeError(f"Could not fetch {url}: {last_error}")
 
 
-def make_feed(items: list[dict[str, Any]]) -> bytes:
+def fetch_records(path: str, filters: dict[str, Any]) -> list[dict[str, Any]]:
+    all_records: list[dict[str, Any]] = []
+    for page in range(MAX_PAGES):
+        params = {**filters, "limit": PAGE_SIZE, "offset": page * PAGE_SIZE}
+        data = api_get(path, params)
+        records, total = _collection(data)
+        if not records:
+            if page == 0:
+                raise RuntimeError(f"{path} returned no records for filters {filters}")
+            break
+        all_records.extend(records)
+        if total is not None and len(all_records) >= total:
+            break
+        if len(records) < PAGE_SIZE:
+            break
+    else:
+        raise RuntimeError(f"{path} exceeded the {MAX_PAGES}-page safety limit")
+    return all_records
+
+
+def record_id(record: dict[str, Any]) -> str:
+    for key in ("id", "itemId", "weaponId", "wid", "assetName", "assetPath", "path", "name", "displayName"):
+        value = record.get(key)
+        if isinstance(value, (str, int)) and str(value).strip():
+            return str(value).strip()
+    raw = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return "record-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def record_name(record: dict[str, Any]) -> str:
+    for key in ("name", "displayName", "weaponName", "itemName", "title", "label"):
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return record_id(record)
+
+
+def _clean(value: Any) -> Any:
+    """Drop presentation-only fields; retain gameplay values and tags."""
+    ignored = {"icon", "image", "images", "thumbnail", "artwork", "cdn", "iconUrl", "imageUrl", "thumbnailUrl"}
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in sorted(value.items()) if k not in ignored}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    return value
+
+
+def records_by_id(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {record_id(record): _clean(record) for record in records}
+
+
+def loot_record_key(record: dict[str, Any]) -> str:
+    """Keep the same item distinct across pools/containers when fields exist."""
+    item = next(
+        (str(record[k]) for k in ("itemId", "item", "weaponId", "id", "name") if isinstance(record.get(k), (str, int))),
+        "unknown-item",
+    )
+    context = []
+    for key in ("poolId", "pool", "experience", "mode", "map", "containerId", "container"):
+        value = record.get(key)
+        if isinstance(value, (str, int)) and str(value):
+            context.append(f"{key}={value}")
+    return "|".join([item, *context])
+
+
+def loot_records_by_key(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {loot_record_key(record): _clean(record) for record in records}
+
+
+def _all_strings(value: Any) -> list[str]:
+    found: list[str] = []
+    if isinstance(value, str):
+        found.append(value)
+    elif isinstance(value, dict):
+        for child in value.values():
+            found.extend(_all_strings(child))
+    elif isinstance(value, list):
+        for child in value:
+            found.extend(_all_strings(child))
+    return found
+
+
+def filter_br_weapons(weapons: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Require Battle Royale/Athena identifiers or gameplay tags."""
+    output = []
+    for record in weapons:
+        if any("athena" in text.lower() for text in _all_strings(record)):
+            output.append(record)
+    if len(output) < 10:
+        sample_keys = list(weapons[0]) if weapons else []
+        raise RuntimeError(
+            "The weapons endpoint did not return enough Athena/Battle Royale-tagged records "
+            f"(matched {len(output)} of {len(weapons)}). Sample keys: {sample_keys}. "
+            "No feed or state was changed."
+        )
+    return output
+
+
+def filter_lootpool_weapons(loot_records: list[dict[str, Any]], weapon_ids: set[str]) -> list[dict[str, Any]]:
+    """Keep BR loot-pool rows that point at a weapon from the Athena weapon list."""
+    matched: list[dict[str, Any]] = []
+    for record in loot_records:
+        strings = set(_all_strings(record))
+        if strings.intersection(weapon_ids):
+            matched.append(record)
+            continue
+        if any(any(weapon_id in text for weapon_id in weapon_ids if len(weapon_id) >= 8) for text in strings):
+            matched.append(record)
+    return matched
+
+
+def diff_maps(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) -> dict[str, list[str]]:
+    old_ids, new_ids = set(old), set(new)
+    return {
+        "added": sorted(new_ids - old_ids),
+        "removed": sorted(old_ids - new_ids),
+        "changed": sorted(key for key in old_ids & new_ids if old[key] != new[key]),
+    }
+
+
+def summarize_stat_changes(old: dict[str, Any], new: dict[str, Any], name: str) -> list[str]:
+    old_stats = old.get("stats") if isinstance(old.get("stats"), dict) else {}
+    new_stats = new.get("stats") if isinstance(new.get("stats"), dict) else {}
+    changes = []
+    for key in sorted(set(old_stats) | set(new_stats)):
+        if old_stats.get(key) != new_stats.get(key):
+            changes.append(f"{name}: {key} {old_stats.get(key, '—')} → {new_stats.get(key, '—')}")
+            if len(changes) >= 8:
+                break
+    return changes
+
+
+def load_state() -> dict[str, Any]:
+    if not STATE_PATH.exists():
+        return {
+            "schema_version": 2,
+            "weapons": {},
+            "lootpool": {},
+            "lootpool_initialized": False,
+            "items": [],
+            "initialized": False,
+        }
+    try:
+        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data.get("weapons"), dict) or not isinstance(data.get("items"), list):
+            raise ValueError("State file is missing the weapons/items objects")
+        data.setdefault("lootpool", {})
+        data.setdefault("lootpool_initialized", bool(data.get("lootpool")))
+        data.setdefault("initialized", bool(data.get("weapons")))
+        return data
+    except Exception as exc:
+        raise RuntimeError(f"Cannot read {STATE_PATH}: {exc}") from exc
+
+
+def make_item(title: str, description: str, link: str, published: str, key: str) -> dict[str, str]:
+    return {
+        "guid": "fnapi-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:20],
+        "title": title,
+        "link": link,
+        "published": published,
+        "description": description,
+    }
+
+
+def build_description(
+    version: str,
+    changes: dict[str, list[str]],
+    old_weapons: dict[str, Any],
+    new_weapons: dict[str, Any],
+    loot: dict[str, list[str]],
+) -> str:
+    lines = [f"Current Fortnite build: {version or 'not reported'}", ""]
+    if changes["added"]:
+        lines.append("Weapon definitions added: " + "; ".join(record_name(new_weapons[key]) for key in changes["added"][:20]))
+    if changes["removed"]:
+        lines.append("Weapon definitions removed: " + "; ".join(record_name(old_weapons[key]) for key in changes["removed"][:20]))
+    stat_lines = []
+    for key in changes["changed"]:
+        stat_lines.extend(summarize_stat_changes(old_weapons[key], new_weapons[key], record_name(new_weapons[key])))
+    if stat_lines:
+        lines.append("Weapon stat changes: " + "; ".join(stat_lines[:20]))
+    if loot["added"]:
+        lines.append("Newly present in Battle Royale loot pools: " + "; ".join(loot["added"][:20]))
+    if loot["removed"]:
+        lines.append("No longer present in Battle Royale loot pools: " + "; ".join(loot["removed"][:20]))
+    if loot["changed"]:
+        lines.append("BR loot-pool rows with changed drop data: " + "; ".join(loot["changed"][:20]))
+    lines.extend([
+        "",
+        "Source: FN Api, an independent service reading current Fortnite game data. Not an Epic Games publication or endorsement.",
+        "Only Battle Royale/Athena ranged weapons, their stats and BR loot-pool changes are tracked; cosmetic-only changes are excluded.",
+        f"Data methodology and endpoint documentation: {API_DOCS}",
+    ])
+    return "\n".join(lines)
+
+
+def make_feed(items: list[dict[str, str]]) -> bytes:
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
-    ET.SubElement(channel, "title").text = "Fortnite Gameplay Updates — Weapons & Balance"
-    ET.SubElement(channel, "link").text = "https://fndb.gg/patch-notes/"
+    ET.SubElement(channel, "title").text = "Fortnite Battle Royale Gameplay Updates"
+    ET.SubElement(channel, "link").text = API_DOCS
     ET.SubElement(channel, "description").text = (
-        "Filtered Fortnite Battle Royale gameplay changes: weapon additions, vaults, "
-        "weapon-stat changes and tracked hotfixes. Cosmetics-only entries are excluded. "
-        "Unofficial feed based on FNDB game-file tracking; not affiliated with Epic Games."
+        "Filtered Battle Royale ranged-weapon definitions, weapon-stat and live loot-pool changes. "
+        "Cosmetic-only changes are excluded. Unofficial feed powered by FN Api."
     )
     ET.SubElement(channel, "language").text = "en-us"
     ET.SubElement(channel, "generator").text = "Fortnite Gameplay Feed (GitHub Actions)"
-
     ordered = sorted(items, key=lambda item: item["published"], reverse=True)[:MAX_ITEMS]
     if ordered:
         latest = datetime.fromisoformat(ordered[0]["published"].replace("Z", "+00:00"))
         ET.SubElement(channel, "lastBuildDate").text = format_datetime(latest)
-
     for item in ordered:
         node = ET.SubElement(channel, "item")
         ET.SubElement(node, "title").text = item["title"]
@@ -262,85 +321,108 @@ def make_feed(items: list[dict[str, Any]]) -> bytes:
         published = datetime.fromisoformat(item["published"].replace("Z", "+00:00"))
         ET.SubElement(node, "pubDate").text = format_datetime(published)
         ET.SubElement(node, "description").text = item["description"]
-        ET.SubElement(node, "category").text = "Gameplay Update"
+        ET.SubElement(node, "category").text = "Battle Royale Gameplay"
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True)
 
 
 def main() -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     state = load_state()
-    index_html = fetch(INDEX_URL)
-    rows = parse_index(index_html)
-    logging.info("Found %d Fortnite versions in FNDB's patch tracker", len(rows))
+
+    version_data = api_get("version")
+    if not isinstance(version_data, dict):
+        raise RuntimeError(f"Unexpected /version response type: {type(version_data).__name__}")
+    version = str(version_data.get("cleanBuild") or version_data.get("version") or version_data.get("gameVersion") or "unknown")
+    logging.info("FN Api current build: %s", version)
+
+    # The query filters to the Athena tag, ranged weapons and entries with resolved balance stats.
+    all_weapons = fetch_records("weapons", {"tag": "Athena", "ranged": "true", "hasStats": "true"})
+    br_weapons = filter_br_weapons(all_weapons)
+    current_weapons = records_by_id(br_weapons)
+    logging.info("Loaded %d Athena ranged weapon records", len(current_weapons))
+
+    previous_lootpool = state.get("lootpool", {})
+    current_lootpool: dict[str, dict[str, Any]] = previous_lootpool
+    lootpool_ok = False
+    try:
+        br_loot_records = fetch_records("lootpool/search", {"experience": "br"})
+        matched_loot = filter_lootpool_weapons(br_loot_records, set(current_weapons))
+        current_lootpool = loot_records_by_key(matched_loot)
+        lootpool_ok = True
+        logging.info(
+            "Loaded %d Battle Royale loot-pool weapon rows (%d total BR loot rows)",
+            len(current_lootpool),
+            len(br_loot_records),
+        )
+        if not current_lootpool:
+            logging.warning("No loot-pool rows matched weapon IDs; weapon definition and stat tracking will continue")
+    except Exception as exc:
+        logging.warning("Could not read BR loot-pool endpoint; retaining previous loot snapshot: %s", exc)
 
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    versions = state["versions"]
+    previous_weapons = state["weapons"]
     items = state["items"]
-    added_count = 0
-    details_failed = 0
 
-    # Index order is newest first. On the first run this seeds recent gameplay
-    # history; later runs append only versions whose gameplay fingerprint changed.
-    for row in rows:
-        if not has_gameplay_impact(row):
-            versions.setdefault(row["slug"], "no-gameplay-impact")
-            continue
-        try:
-            detail_html = fetch(row["url"])
-            detail = parse_detail(detail_html)
-        except Exception as exc:
-            details_failed += 1
-            logging.warning("Skipping %s until next run: %s", row["version"], exc)
-            continue
+    if not state.get("initialized") or not previous_weapons:
+        description = (
+            f"Live baseline captured for Fortnite build {version}.\n"
+            f"Tracking {len(current_weapons)} Battle Royale/Athena ranged weapon definitions"
+            + (f" and {len(current_lootpool)} active BR loot-pool weapon rows." if current_lootpool else ".")
+            + "\nNo patch is being announced by this baseline; subsequent entries will appear only when gameplay data changes.\n"
+            + f"Source: FN Api ({API_DOCS}), an independent service; not affiliated with Epic Games."
+        )
+        items.append(make_item(
+            f"Fortnite gameplay tracker initialized — {version}",
+            description,
+            API_DOCS,
+            now,
+            f"baseline-{version}-{len(current_weapons)}-{len(current_lootpool)}",
+        ))
+        logging.info("Initial baseline created; no historical patch changes have been inferred")
+    else:
+        weapon_diff = diff_maps(previous_weapons, current_weapons)
+        lootpool_initialized = bool(state.get("lootpool_initialized", bool(previous_lootpool)))
+        if lootpool_ok and lootpool_initialized:
+            loot_diff = diff_maps(previous_lootpool, current_lootpool)
+        else:
+            loot_diff = {"added": [], "removed": [], "changed": []}
 
-        digest = fingerprint(row, detail)
-        prior = versions.get(row["slug"])
-        if prior != digest:
-            is_revision = prior not in (None, "no-gameplay-impact")
-            if prior == "no-gameplay-impact":
-                is_revision = False
-            if row["added"] and row["vaulted"]:
-                headline = f"{row['added']} weapon variants added · {row['vaulted']} vaulted"
-            elif row["added"]:
-                headline = f"{row['added']} weapon variants added"
-            elif row["vaulted"]:
-                headline = f"{row['vaulted']} weapon variants vaulted"
-            elif row["stat_changes"]:
-                headline = f"{row['stat_changes']} weapon-stat changes"
-            else:
-                headline = f"{row['hotfix_days']} hotfix day(s) tracked"
-            if is_revision:
-                title = f"Fortnite {row['version']} — additional gameplay changes"
-                published = now
-            else:
-                title = f"Fortnite {row['version']} — {headline}"
-                published = datetime.combine(date.fromisoformat(row["date"]), datetime.min.time(), tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+        total_changes = sum(len(values) for values in weapon_diff.values()) + sum(len(values) for values in loot_diff.values())
+        if total_changes:
+            parts = []
+            if weapon_diff["added"]:
+                parts.append(f"{len(weapon_diff['added'])} ranged weapon definitions added")
+            if weapon_diff["removed"]:
+                parts.append(f"{len(weapon_diff['removed'])} ranged weapon definitions removed")
+            if weapon_diff["changed"]:
+                parts.append(f"{len(weapon_diff['changed'])} ranged weapon records changed")
+            if loot_diff["added"]:
+                parts.append(f"{len(loot_diff['added'])} items entered BR loot pools")
+            if loot_diff["removed"]:
+                parts.append(f"{len(loot_diff['removed'])} items left BR loot pools")
+            if loot_diff["changed"]:
+                parts.append(f"{len(loot_diff['changed'])} BR loot-pool rows changed")
+            title = f"Fortnite {version} — " + ", ".join(parts)
+            description = build_description(version, weapon_diff, previous_weapons, current_weapons, loot_diff)
+            digest = hashlib.sha256(json.dumps([weapon_diff, loot_diff, version], sort_keys=True).encode()).hexdigest()
+            items.append(make_item(title, description, API_DOCS, now, f"change-{digest}"))
+            logging.info("Detected gameplay changes: %s", "; ".join(parts))
+        else:
+            logging.info("No Battle Royale weapon/stat/loot-pool changes detected; feed remains unchanged")
 
-            items.append({
-                "guid": f"fndb-{row['slug']}-{digest}",
-                "title": title,
-                "link": row["url"],
-                "published": published,
-                "description": build_description(row, detail, is_revision),
-                "version": row["version"],
-            })
-            versions[row["slug"]] = digest
-            added_count += 1
+    state["schema_version"] = 2
+    state["version"] = version
+    state["weapons"] = current_weapons
+    state["lootpool"] = current_lootpool
+    state["lootpool_initialized"] = bool(state.get("lootpool_initialized", False) or lootpool_ok)
+    state["items"] = sorted(items, key=lambda item: item["published"], reverse=True)[:MAX_ITEMS]
+    state["initialized"] = True
 
-    if not items:
-        raise RuntimeError("No gameplay-impacting patch entries were found. Feed and state were left unchanged.")
-
-    # Keep history bounded and state compact.
-    items = sorted(items, key=lambda item: item["published"], reverse=True)[:MAX_ITEMS]
-    state["items"] = items
-    state["versions"] = versions
-    feed_bytes = make_feed(items)
-
-    # Only replace the feed after all required processing and XML generation succeeded.
+    feed_bytes = make_feed(state["items"])
+    ET.fromstring(feed_bytes)
     FEED_PATH.write_bytes(feed_bytes)
     STATE_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    logging.info("Feed ready: %d items; %d new/changed gameplay entries; %d detail fetch failures", len(items), added_count, details_failed)
-    logging.info("Wrote %s", FEED_PATH)
+    logging.info("Wrote %s with %d RSS entries", FEED_PATH, len(state["items"]))
     return 0
 
 
