@@ -225399,11 +225399,39 @@
   "lootpool_initialized": true,
   "items": [
     {
-      "guid": "fnapi-6cf417cbe9a2e8d6c2fc",
-      "title": "Fortnite gameplay tracker initialized — 43.11",
-      "link": "https://fn-api.cc/docs",
-      "published": "2026-11-26T19:22:25Z",
-      "description": "Live baseline captured for Fortnite build 43.11.\nTracking 1756 Battle Royale/Athena ranged weapon definitions and 64 active BR loot-pool weapon rows.\nNo patch is being announced by this baseline; subsequent entries will appear only when gameplay data changes.\nSource: FN Api (https://fn-api.cc/docs), an independent service; not affiliated with Epic Games."
+      "guid": "fortnitegg-2026-11-22-v4310-hotfix",
+      "published": "2026-11-22T00:00:00Z",
+      "title": "Fortnite v43.10 hotfix — Auto Shotgun vaulted; Frenzy Auto Shotgun added",
+      "description": "Battle Royale loot-pool change (November 22, 2026): Auto Shotgun was removed across Common through Legendary rarities; Frenzy Auto Shotgun was added across Common through Legendary rarities.\n\nThe tracker lists this as a v43.10 hotfix. The figures and changes are from Fortnite.GG's historical weapon-change page.\n\nSource: Fortnite.GG Weapon Changes (independent community tracker): https://fortnite.gg/weapons/changes\nThis is a historical backfill, not a change detected by our own first live snapshot. Fortnite.GG is not affiliated with Epic Games.",
+      "link": "https://fortnite.gg/weapons/changes"
+    },
+    {
+      "guid": "fortnitegg-2026-11-17-v4310-hotfix",
+      "published": "2026-11-17T00:00:00Z",
+      "title": "Fortnite v43.10 hotfix — 5 buffs and 25 nerfs across 4 weapons",
+      "description": "Weapon balance and loot-pool tuning (November 17, 2026): Fortnite.GG records 5 buffs and 25 nerfs across 4 weapons.\n\nExamples shown on the tracker: Usopp's Galaxy Slingshot Mythic damage changed from 90 to 83, its headshot multiplier from 2.11 to 2.27, and charge time from 0.7 to 1.0 seconds. Usopp's Slingshot damage was reduced across several rarities. Super Flint-Knock Pistol and A$AP Rocky's Shock Rocket Exotic chest odds changed from 0.25% to 0.6%.\n\nSource: Fortnite.GG Weapon Changes (independent community tracker): https://fortnite.gg/weapons/changes\nThis is a historical backfill, not a change detected by our own first live snapshot. Fortnite.GG is not affiliated with Epic Games.",
+      "link": "https://fortnite.gg/weapons/changes"
+    },
+    {
+      "guid": "fortnitegg-2026-11-15-v4310-hotfixes",
+      "published": "2026-11-15T00:00:00Z",
+      "title": "Fortnite v43.10 hotfixes — Flapjack Rifle added; BR drop rates adjusted",
+      "description": "Battle Royale weapon and loot-pool changes (November 15, 2026): Flapjack Rifle was added to Battle Royale across Common through Legendary rarities; Leekcapper was added at Epic rarity. Drop rates were adjusted for the Bundlebuss Repeater Rifle, Hammer Assault Rifle, Usopp's Slingshot and Explosive Cannon Ball.\n\nThe tracker lists two v43.10 hotfix entries for this date. This summary keeps the Battle Royale-relevant changes and omits Creative-only changes.\n\nSource: Fortnite.GG Weapon Changes (independent community tracker): https://fortnite.gg/weapons/changes\nThis is a historical backfill, not a change detected by our own first live snapshot. Fortnite.GG is not affiliated with Epic Games.",
+      "link": "https://fortnite.gg/weapons/changes"
+    },
+    {
+      "guid": "fortnitegg-2026-11-13-v4310-hotfixes",
+      "published": "2026-11-13T00:00:00Z",
+      "title": "Fortnite v43.10 hotfixes — Mythic variants added; Ranked loot pool adjusted",
+      "description": "Battle Royale and Ranked changes (November 13, 2026): Mythic variants were added for Amplified Bundlebuss Repeater Rifle, Headhunter Gilded Dragoon Shotgun, Throttled Tactical Submachine Gun, Usopp's Galaxy Slingshot and Special Buggy Ball.\n\nA second hotfix entry records removal of several Exotic/Rare variants from Ranked Battle Royale pools, the addition of Golden Firework at Legendary rarity to Ranked, and increased Zoro's Three Sword Style drop rates in Ranked.\n\nSource: Fortnite.GG Weapon Changes (independent community tracker): https://fortnite.gg/weapons/changes\nThis is a historical backfill, not a change detected by our own first live snapshot. Fortnite.GG is not affiliated with Epic Games.",
+      "link": "https://fortnite.gg/weapons/changes"
+    },
+    {
+      "guid": "fortnitegg-2026-11-12-v4310-update",
+      "published": "2026-11-12T00:00:00Z",
+      "title": "Fortnite v43.10 update — 11 buffs, 11 nerfs, 21 added and 4 removed",
+      "description": "The November 12, 2026 v43.10 update is listed with 11 buffs, 11 nerfs, 21 additions and 4 removals across 31 weapons (the tracker includes multiple game modes).\n\nBattle Royale examples: Lever Action Shotgun was added across Common through Legendary rarities; Auto Shotgun and Gilded Dragoon Shotgun drop rates were reduced; Modular Striker AR and Striker AR reload times were reduced by about 9%, with some structure-damage values also reduced.\n\nSource: Fortnite.GG Weapon Changes (independent community tracker): https://fortnite.gg/weapons/changes\nThis is a historical backfill, not a change detected by our own first live snapshot. Fortnite.GG is not affiliated with Epic Games.",
+      "link": "https://fortnite.gg/weapons/changes"
     }
   ],
   "initialized": true
