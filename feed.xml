@@ -1,9 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>Fortnite Battle Royale Gameplay Updates</title>
-    <link>https://fn-api.cc/docs</link>
-    <description>Filtered Battle Royale weapon, balance and loot-pool updates. Unofficial feed powered by FN Api.</description>
-    <language>en-us</language>
-  </channel>
-</rss>
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0"><channel><title>Fortnite Battle Royale Gameplay Updates</title><link>https://fn-api.cc/docs</link><description>Filtered Battle Royale ranged-weapon definitions, weapon-stat and live loot-pool changes. Cosmetic-only changes are excluded. Unofficial feed powered by FN Api.</description><language>en-us</language><generator>Fortnite Gameplay Feed (GitHub Actions)</generator><lastBuildDate>Thu, 26 Nov 2026 19:22:25 +0000</lastBuildDate><item><title>Fortnite gameplay tracker initialized — 43.11</title><link>https://fn-api.cc/docs</link><guid isPermaLink="false">fnapi-6cf417cbe9a2e8d6c2fc</guid><pubDate>Thu, 26 Nov 2026 19:22:25 +0000</pubDate><description>Live baseline captured for Fortnite build 43.11.
+Tracking 1756 Battle Royale/Athena ranged weapon definitions and 64 active BR loot-pool weapon rows.
+No patch is being announced by this baseline; subsequent entries will appear only when gameplay data changes.
+Source: FN Api (https://fn-api.cc/docs), an independent service; not affiliated with Epic Games.</description><category>Battle Royale Gameplay</category></item></channel></rss>
