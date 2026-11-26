@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 STATE_PATH = DATA_DIR / "state.json"
 FEED_PATH = ROOT / "feed.xml"
+BACKFILL_PATH = DATA_DIR / "backfill.json"
 API_BASE = os.getenv("FN_API_BASE", "https://prod.fn-api.cc/v1").rstrip("/")
 API_DOCS = "https://fn-api.cc/docs"
 USER_AGENT = "FortniteGameplayFeed/2.0 (GitHub Actions; gameplay snapshot RSS)"
@@ -256,6 +257,26 @@ def load_state() -> dict[str, Any]:
         raise RuntimeError(f"Cannot read {STATE_PATH}: {exc}") from exc
 
 
+def load_backfill() -> list[dict[str, str]]:
+    """Load verified historical gameplay entries that predate our first API snapshot."""
+    if not BACKFILL_PATH.exists():
+        return []
+    try:
+        raw = json.loads(BACKFILL_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, list):
+            raise ValueError("backfill.json must contain a list")
+        required = {"guid", "title", "link", "published", "description"}
+        result: list[dict[str, str]] = []
+        for index, item in enumerate(raw):
+            if not isinstance(item, dict) or not required.issubset(item):
+                raise ValueError(f"Backfill entry {index} is missing required fields")
+            datetime.fromisoformat(str(item["published"]).replace("Z", "+00:00"))
+            result.append({key: str(item[key]) for key in required})
+        return result
+    except Exception as exc:
+        raise RuntimeError(f"Cannot read historical backfill {BACKFILL_PATH}: {exc}") from exc
+
+
 def make_item(title: str, description: str, link: str, published: str, key: str) -> dict[str, str]:
     return {
         "guid": "fnapi-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:20],
@@ -362,6 +383,23 @@ def main() -> int:
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     previous_weapons = state["weapons"]
     items = state["items"]
+
+    # Add a one-time verified historical backfill for changes that predate the
+    # first live API snapshot. GUID-based merging makes this safe on every run.
+    known_guids = {item.get("guid") for item in items}
+    for historical in load_backfill():
+        if historical["guid"] not in known_guids:
+            items.append(historical)
+            known_guids.add(historical["guid"])
+            logging.info("Added historical gameplay entry: %s", historical["title"])
+
+    # The initialization notice is useful in the repository state but not as
+    # a Steam news item once real historical gameplay entries are available.
+    if any(item.get("guid", "").startswith("fortnitegg-") for item in items):
+        items = [
+            item for item in items
+            if not item.get("title", "").startswith("Fortnite gameplay tracker initialized —")
+        ]
 
     if not state.get("initialized") or not previous_weapons:
         description = (
