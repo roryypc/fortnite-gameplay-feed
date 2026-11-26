@@ -1,5 +1,9 @@
 {
-  "schema_version": 1,
-  "versions": {},
-  "items": []
+  "schema_version": 2,
+  "version": null,
+  "weapons": {},
+  "lootpool": {},
+  "lootpool_initialized": false,
+  "items": [],
+  "initialized": false
 }
