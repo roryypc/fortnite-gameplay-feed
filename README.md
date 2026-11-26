@@ -1,69 +1,55 @@
-# Fortnite Gameplay Updates — Steam RSS Feed
+# Fortnite Battle Royale Gameplay Updates — Steam RSS Feed
 
-A small GitHub Actions project that publishes a filtered RSS 2.0 feed for Fortnite Battle Royale gameplay changes. It is designed for Steam's Millennium **External Data Sources** plugin.
+This repository publishes a filtered RSS 2.0 feed for Fortnite gameplay changes. It is designed for Steam's Millennium External Data Sources plugin.
 
-## What it includes
+## What it tracks
 
-- Weapon variants added to the game files
-- Weapon variants vaulted
-- Weapon stat changes recorded by the tracker
-- Hotfix days when the tracker reports a gameplay impact
-- A link to the relevant version's detail page
+- Battle Royale/Athena ranged weapon definitions added or removed
+- Weapon balance/stat data changes
+- Weapons entering or leaving Battle Royale loot pools
+- Live Battle Royale loot-pool row changes, including values affected by hotfixes
 
-## What it intentionally leaves out
-
-- Item Shop rotations
-- Outfits, emotes, Jam Tracks, bundles and other cosmetic-only changes
-- General Fortnite viral/trending stories
+Cosmetic-only changes, Item Shop rotations, outfits, emotes, Jam Tracks and promotional stories are excluded.
 
 ## Data source and limitations
 
-This project reads [FNDB's Fortnite patch tracker](https://fndb.gg/patch-notes/). FNDB says its weapon data is measured from Fortnite's game files and its patch tracker is updated daily. FNDB is an independent community database and is **not affiliated with or endorsed by Epic Games**.
+The project reads the public, no-key endpoints documented by FN Api. The weapons endpoint exposes weapon definitions, gameplay tags and balance stats from the game files. The Battle Royale loot-pool search endpoint includes live loot data with Epic cloudstorage hotfixes applied. The version endpoint supplies the current game build.
 
-The feed is not an official Epic Games announcement feed. It is a gameplay-change digest derived from the tracker. It currently covers weapon additions, vaults, weapon-stat changes and reported hotfix days. It does **not** reliably detect map/POI changes, every bug fix, server-side tuning that is not reflected in the tracked game files, or all non-weapon gameplay changes. A new version with cosmetic-only changes is deliberately omitted.
+FN Api is an independent third-party service, not an Epic Games API, publisher, partner or endorsement. This feed is not an official Epic Games announcement feed. It is a game-data change tracker. It may not capture map/POI changes, every bug fix, or server-side adjustments not exposed through the tracked weapon and loot-pool data.
 
-Source pages:
-- Index: https://fndb.gg/patch-notes/
-- Data methodology: https://fndb.gg/about/data-sources/
+Documentation: https://fn-api.cc/docs
 
-## Set it up on GitHub
+## Automatic updates
 
-1. Download and extract this project ZIP.
-2. On GitHub, create a **new public repository** named `fortnite-gameplay-feed` (or another name you prefer). Do not initialize it with a README, license or `.gitignore` because this project already contains files.
-3. Open the empty repository and choose **Add file → Upload files**.
-4. Upload the *contents* of the extracted folder, preserving the `.github/workflows`, `scripts`, `data` and `tests` folders. Make sure `.github` is included; on Windows, hidden folders may be hidden in File Explorer.
-5. Commit the upload to the `main` branch.
-6. Open the repository's **Actions** tab. If GitHub asks you to enable workflows, enable them.
-7. Select **Update Fortnite gameplay RSS feed** and click **Run workflow**. Wait for the run to finish successfully. The first run seeds the feed with recent tracked gameplay-impacting versions; later runs only add a new entry when gameplay data changes.
-8. Go to **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select branch `main` and folder `/(root)`, then save.
-9. Once GitHub Pages is published, your feed URL is:
+GitHub Actions checks every six hours. GitHub may delay scheduled workflows. To run it manually:
 
-   `https://YOUR-GITHUB-USERNAME.github.io/fortnite-gameplay-feed/feed.xml`
+1. Open Actions.
+2. Select Update Fortnite gameplay RSS feed.
+3. Click Run workflow and select main.
 
-   Replace `YOUR-GITHUB-USERNAME` with your GitHub username. If you used a different repository name, replace `fortnite-gameplay-feed` too.
+The first successful run creates a baseline notice. It does not claim a new patch was released. Later entries are created only when tracked weapon or Battle Royale loot-pool data changes.
 
-10. Open that URL in Chrome. It should display RSS/XML. Copy the same URL into the Fortnite shortcut's Millennium **External Data Sources** feed field.
+## Publish through GitHub Pages
 
-## Automatic refresh
+1. Open Settings, then Pages.
+2. Under Build and deployment, select Deploy from a branch.
+3. Choose branch main and folder /(root).
+4. Save.
 
-The workflow checks every six hours. GitHub may delay scheduled workflows, and its scheduled workflows run from the default branch. You can also trigger a check manually from **Actions → Update Fortnite gameplay RSS feed → Run workflow**.
+The feed URL is:
 
-## Troubleshooting
+https://YOUR-GITHUB-USERNAME.github.io/fortnite-gameplay-feed/feed.xml
 
-- **Actions tab is missing:** open the repository's Settings → Actions → General and make sure actions are allowed.
-- **Workflow did not run:** confirm the workflow file exists at `.github/workflows/update-feed.yml` and was committed to the default branch.
-- **Pages URL returns 404:** revisit Settings → Pages and confirm deployment from `main` / root; give the first Pages deployment time to publish.
-- **The workflow says it cannot find FNDB's version table:** FNDB may have changed its page layout. The script intentionally fails rather than replacing a working feed with an empty one.
-- **No new feed items:** the script only publishes when the tracker reports weapon/gameplay changes. Cosmetic-only updates are filtered out by design.
+Replace the username with your GitHub username. Open that URL in a browser; it should display RSS/XML. Then paste the URL into the Fortnite shortcut's Millennium External Data Sources feed field.
 
-## Run it locally (optional)
+## Local tests
 
 Requires Python 3.10+.
 
-```bash
-pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python scripts/build_feed.py
-```
+Install dependencies with: pip install -r requirements.txt
 
-The script writes `feed.xml` and `data/state.json`.
+Run tests with: python -m unittest discover -s tests -v
+
+Generate feed with: python scripts/build_feed.py
+
+The script writes feed.xml and data/state.json.
