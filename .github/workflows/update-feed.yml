@@ -2,6 +2,16 @@ name: Update Fortnite gameplay RSS feed
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/update-feed.yml"
+      - "scripts/**"
+      - "tests/**"
+      - "data/backfill.json"
+      - "requirements.txt"
+      - "README.md"
   schedule:
     - cron: "17 */6 * * *"
 
