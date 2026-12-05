@@ -104780,6 +104780,133 @@
       "triggerType": null,
       "type": "FortWeaponRangedItemDefinition"
     },
+    "WID_FringePlank_HypeWhale": {
+      "added": "2026-12-05T17:08:40.5858824+00:00",
+      "ammoType": "FringePlank",
+      "analyticTags": [
+        "Weapon.Ranged",
+        "Item.Weapon.Ranged",
+        "Athena.Item.Utility.Flaregun",
+        "Item.Consumable.FlareGun",
+        "Tag:Weapon:wid_fringeplank_hypewhale"
+      ],
+      "category": null,
+      "description": "Single shot projectile, when fired into the air the flare reveals enemies.",
+      "id": "WID_FringePlank_HypeWhale",
+      "isMelee": false,
+      "isRanged": true,
+      "mesh": "/Game/Gadgets/Assets/Fringe_Plank/Meshes/Fringe_Plank_Gadget",
+      "name": "Flare Gun",
+      "path": "FortniteGame/Plugins/GameFeatures/SpecialEvent/HypeWhalePre/Content/Blueprints/Weapons/WID_FringePlank_HypeWhale",
+      "properties": {
+        "bAllowTargetingDuringReload": true,
+        "bUsesPhantomReserveAmmo": true,
+        "baseAlteration": {
+          "AssetPathName": "/Game/Items/Alterations/DamageTypeAlterations/BaseAlteration_BallisticDamage.BaseAlteration_BallisticDamage",
+          "SubPathString": ""
+        },
+        "baseCosmeticAlteration": {
+          "AssetPathName": "/Game/Athena/Items/Alterations/Cosmetic/Pistol_CosmeticAlteration_Athena.Pistol_CosmeticAlteration_Athena",
+          "SubPathString": ""
+        },
+        "equippedAbilities": [
+          {
+            "AssetPathName": "/Game/Athena/Items/Weapons/Abilities/FringePlank/GA_FringePlank_PassiveFromEvent_Athena.GA_FringePlank_PassiveFromEvent_Athena_C",
+            "SubPathString": ""
+          }
+        ],
+        "primaryFireAbility": {
+          "AssetPathName": "/Game/Athena/Items/Weapons/Abilities/GA_RangedProjectile_FringePlank_Athena.GA_RangedProjectile_FringePlank_Athena_C",
+          "SubPathString": ""
+        },
+        "reticleCenterImage": {
+          "AssetPathName": "/Game/UI/HUD/Reticles/HUD_Xhair_Launcher_comp.HUD_Xhair_Launcher_comp",
+          "SubPathString": ""
+        },
+        "reticleCenterImageOffset": {
+          "X": 0,
+          "Y": 23
+        },
+        "reticleCenterPerfectAimImage": {
+          "AssetPathName": "/Game/UI/HUD/Reticles/HUD_Xhair_Launcher_comp.HUD_Xhair_Launcher_comp",
+          "SubPathString": ""
+        },
+        "reticleCornerAngles": [],
+        "weaponActorClass": {
+          "AssetPathName": "/Game/Weapons/Prototype/FringePlank/B_FringePlank_Generic_Athena.B_FringePlank_Generic_Athena_C",
+          "SubPathString": ""
+        }
+      },
+      "rarity": null,
+      "searchTags": [],
+      "shortDescription": null,
+      "stats": {
+        "aimTransitionIn": 0.2,
+        "aimTransitionOut": 0.2,
+        "ammoCostPerFire": 1,
+        "baseLevel": 1,
+        "bulletsPerCartridge": 1,
+        "burstFiringRate": 5,
+        "cartridgePerFire": 1,
+        "clipSize": 1,
+        "damage": {
+          "close": 60,
+          "long": 60,
+          "max": 60,
+          "mid": 60
+        },
+        "damagePerSecond": 33.6,
+        "environmentDamage": {
+          "close": 60,
+          "long": 60,
+          "max": 60,
+          "mid": 60
+        },
+        "firingRate": 0.56,
+        "headshotMultiplier": 1,
+        "impactDamage": {
+          "close": 100,
+          "long": 100,
+          "max": 100,
+          "mid": 100
+        },
+        "initialClips": 1,
+        "maxChargeTime": 0,
+        "maxSpareAmmo": 120,
+        "minChargeTime": 0,
+        "projectileVelocity": -1,
+        "range": {
+          "close": 1,
+          "long": 1,
+          "max": 27500,
+          "mid": 1
+        },
+        "recoilHorizontal": 3,
+        "recoilVertical": 15,
+        "reloadTime": 1.6,
+        "reloadType": "ReloadWholeClip",
+        "row": "FlareGun",
+        "spread": 0.15,
+        "spreadDownsights": 0.6,
+        "table": "/HypeWhalePre/DataTables/OverrideRangedWeaponStats_HypeWhale"
+      },
+      "subCategory": null,
+      "tags": [
+        "Rarity.Rare",
+        "Weapon.Meta.MiscWrapped",
+        "Item.Weapon.Ranged",
+        "HUD.PreferredSlotType.Utility",
+        "Athena.Item.Utility.Flaregun",
+        "Item.Consumable.FlareGun",
+        "Item.UsesNonConsumableAmmo"
+      ],
+      "tier": null,
+      "traits": [
+        "Item.Trait.InventorySizeLimited"
+      ],
+      "triggerType": null,
+      "type": "FortWeaponRangedItemDefinition"
+    },
     "WID_Galileo_Bun_Athena_UC": {
       "added": null,
       "ammoType": "InfiniteEnergy",
@@ -224358,23 +224485,6 @@
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
     },
-    "WID_Athena_FlopperSmall|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaTest": {
-      "chance": 1,
-      "container": "Loot_AthenaTest",
-      "containerName": "Loot_AthenaTest",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_FlopperSmall",
-      "map": null,
-      "name": "Small Fry",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
     "WID_Athena_Flopper|pool=br-athenacompositelp|experience=Battle Royale|container=Loot_AthenaIceBox": {
       "chance": 0.8,
       "container": "Loot_AthenaIceBox",
@@ -224426,23 +224536,6 @@
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
     },
-    "WID_Athena_Flopper|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox": {
-      "chance": 0.8,
-      "container": "Loot_AthenaIceBox",
-      "containerName": "Coolers",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Flopper",
-      "map": null,
-      "name": "Flopper",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
     "WID_Athena_FloppingRabbit|pool=br-athenacompositelp|experience=Battle Royale|container=Loot_ApolloRodBox": {
       "chance": 0.7777777777777778,
       "container": "Loot_ApolloRodBox",
@@ -224490,23 +224583,6 @@
       "map": null,
       "name": "Fishing Rod",
       "pool": "br-athenalootpackages-client",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_FloppingRabbit|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox": {
-      "chance": 0.7777777777777778,
-      "container": "Loot_ApolloRodBox",
-      "containerName": "Fishing rod boxes",
-      "count": {
-        "max": 3,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_FloppingRabbit",
-      "map": null,
-      "name": "Fishing Rod",
-      "pool": "br-athenalootpackages-client-2",
       "poolName": "Battle Royale",
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
@@ -224664,57 +224740,6 @@
       "rarity": "Uncommon",
       "type": "FortWeaponRangedItemDefinition"
     },
-    "WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples": {
-      "chance": 0.16666666666666666,
-      "container": "Loot_FoodBox_Apples",
-      "containerName": "Food boxes — Apples",
-      "count": {
-        "max": 4,
-        "min": 4
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_UC",
-      "map": null,
-      "name": "Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn": {
-      "chance": 0.16666666666666666,
-      "container": "Loot_FoodBox_Corn",
-      "containerName": "Food boxes — Corn",
-      "count": {
-        "max": 4,
-        "min": 4
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_UC",
-      "map": null,
-      "name": "Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce": {
-      "chance": 0.16666666666666666,
-      "container": "Loot_FoodBox_Produce",
-      "containerName": "Food boxes — Produce",
-      "count": {
-        "max": 4,
-        "min": 4
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_UC",
-      "map": null,
-      "name": "Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
     "WID_Athena_FlopperSmall|pool=br-athenacompositelp|experience=Battle Royale|container=Loot_AthenaIceBox": {
       "chance": 0.12,
       "container": "Loot_AthenaIceBox",
@@ -224762,23 +224787,6 @@
       "map": null,
       "name": "Small Fry",
       "pool": "br-athenalootpackages-client",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_FlopperSmall|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox": {
-      "chance": 0.12,
-      "container": "Loot_AthenaIceBox",
-      "containerName": "Coolers",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_FlopperSmall",
-      "map": null,
-      "name": "Small Fry",
-      "pool": "br-athenalootpackages-client-2",
       "poolName": "Battle Royale",
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
@@ -224936,57 +224944,6 @@
       "rarity": "Uncommon",
       "type": "FortWeaponRangedItemDefinition"
     },
-    "WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples": {
-      "chance": 0.11666666666666665,
-      "container": "Loot_FoodBox_Apples",
-      "containerName": "Food boxes — Apples",
-      "count": {
-        "max": 3,
-        "min": 3
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Pepper_UC",
-      "map": null,
-      "name": "Pepper",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn": {
-      "chance": 0.11666666666666665,
-      "container": "Loot_FoodBox_Corn",
-      "containerName": "Food boxes — Corn",
-      "count": {
-        "max": 3,
-        "min": 3
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Pepper_UC",
-      "map": null,
-      "name": "Pepper",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce": {
-      "chance": 0.11666666666666665,
-      "container": "Loot_FoodBox_Produce",
-      "containerName": "Food boxes — Produce",
-      "count": {
-        "max": 3,
-        "min": 3
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Pepper_UC",
-      "map": null,
-      "name": "Pepper",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": "Uncommon",
-      "type": "FortWeaponRangedItemDefinition"
-    },
     "WID_Athena_FloppingRabbit_HighTier|pool=br-athenacompositelp|experience=Battle Royale|container=Loot_ApolloRodBox": {
       "chance": 0.11111111111111112,
       "container": "Loot_ApolloRodBox",
@@ -225089,40 +225046,6 @@
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
     },
-    "WID_Athena_FloppingRabbit_HighTier|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox": {
-      "chance": 0.11111111111111112,
-      "container": "Loot_ApolloRodBox",
-      "containerName": "Fishing rod boxes",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_FloppingRabbit_HighTier",
-      "map": null,
-      "name": "Pro Fishing Rod",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_HappyGhost|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox": {
-      "chance": 0.11111111111111112,
-      "container": "Loot_ApolloRodBox",
-      "containerName": "Fishing rod boxes",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_HappyGhost",
-      "map": null,
-      "name": "Harpoon Gun",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
     "WID_Athena_Flopper_Shield|pool=br-athenacompositelp|experience=Battle Royale|container=Loot_AthenaIceBox": {
       "chance": 0.08,
       "container": "Loot_AthenaIceBox",
@@ -225170,23 +225093,6 @@
       "map": null,
       "name": "Shield Fish",
       "pool": "br-athenalootpackages-client",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Flopper_Shield|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox": {
-      "chance": 0.08,
-      "container": "Loot_AthenaIceBox",
-      "containerName": "Coolers",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Flopper_Shield",
-      "map": null,
-      "name": "Shield Fish",
-      "pool": "br-athenalootpackages-client-2",
       "poolName": "Battle Royale",
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
@@ -225343,61 +225249,17 @@
       "poolName": "Battle Royale",
       "rarity": null,
       "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples": {
-      "chance": 0.049999999999999996,
-      "container": "Loot_FoodBox_Apples",
-      "containerName": "Food boxes — Apples",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_X",
-      "map": null,
-      "name": "Golden Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn": {
-      "chance": 0.049999999999999996,
-      "container": "Loot_FoodBox_Corn",
-      "containerName": "Food boxes — Corn",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_X",
-      "map": null,
-      "name": "Golden Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
-    },
-    "WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce": {
-      "chance": 0.049999999999999996,
-      "container": "Loot_FoodBox_Produce",
-      "containerName": "Food boxes — Produce",
-      "count": {
-        "max": 1,
-        "min": 1
-      },
-      "experience": "Battle Royale",
-      "id": "WID_Athena_Apple_X",
-      "map": null,
-      "name": "Golden Apple",
-      "pool": "br-athenalootpackages-client-2",
-      "poolName": "Battle Royale",
-      "rarity": null,
-      "type": "FortWeaponRangedItemDefinition"
     }
   },
   "lootpool_initialized": true,
   "items": [
+    {
+      "guid": "fnapi-24d27550152b4de9c98e",
+      "title": "Fortnite 43.11 — 1 ranged weapon definitions added, 16 items left BR loot pools",
+      "link": "https://fn-api.cc/docs",
+      "published": "2026-12-05T20:32:42Z",
+      "description": "Current Fortnite build: 43.11\n\nWeapon definitions added: Flare Gun\nNo longer present in Battle Royale loot pools: WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples; WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn; WID_Athena_Apple_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce; WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples; WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn; WID_Athena_Apple_X|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce; WID_Athena_FlopperSmall|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox; WID_Athena_FlopperSmall|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaTest; WID_Athena_Flopper_Shield|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox; WID_Athena_Flopper|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_AthenaIceBox; WID_Athena_FloppingRabbit_HighTier|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox; WID_Athena_FloppingRabbit|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox; WID_Athena_HappyGhost|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_ApolloRodBox; WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Apples; WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Corn; WID_Athena_Pepper_UC|pool=br-athenalootpackages-client-2|experience=Battle Royale|container=Loot_FoodBox_Produce\n\nSource: FN Api, an independent service reading current Fortnite game data. Not an Epic Games publication or endorsement.\nOnly Battle Royale/Athena ranged weapons, their stats and BR loot-pool changes are tracked; cosmetic-only changes are excluded.\nData methodology and endpoint documentation: https://fn-api.cc/docs"
+    },
     {
       "guid": "fnapi-a69c93d1cca7427a7aae",
       "title": "Fortnite 43.11 — 16 items entered BR loot pools",
